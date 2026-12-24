@@ -293,6 +293,10 @@ screen.blit(polyunfillimg, (100,800))
 #for drawing shapes
 start = 0,0
 
+#mouse before the program starts
+mb = (0,0,0)
+omx, omy = 0,0
+
 #for highlighter
 cover = Surface((1000,600)).convert()
 cover.set_alpha(5)
@@ -365,9 +369,6 @@ while running:
                 if tool == "brush" or tool == "eraser":
                     if size2 > 1:
                         size2 -= 1
-                if tool == "brush" or tool == "eraser":
-                    if size2 >1:
-                        size2 -= 1
                 if tool == "spraypaint":
                     if sizespray > 1:
                         sizespray -= 1
@@ -376,8 +377,8 @@ while running:
                         sizehl -= 1
                     
         if e.type == MOUSEBUTTONUP: #for undo and redo
-                if mb[0]==1 and canvasRect.collidepoint(omx,omy):
-                    if (tool != "eyedropper" and tool != "save" and tool != "load"
+                if mb[0]==1 and (canvasRect.collidepoint(omx,omy) or canvasRect.collidepoint(start)):
+                    if (tool != "dropper" and tool != "save" and tool != "load"
                     and tool != "undo" and tool != "redo" and tool != "polygonfill"
                     and tool != "polygonunfill"): #these tools do not draw and for polygon you click to add points
                         undolist.append(screen.subsurface(canvasRect).copy())
@@ -421,7 +422,7 @@ while running:
     if mb[0]==1 and (canvasRect.collidepoint(mx,my) or canvasRect.collidepoint(omx,omy)):
         screen.set_clip(canvasRect)  #only allows drawing inside canvas
 
-        if (tool != "eyedropper" and tool != "save" and tool != "load"
+        if (tool != "dropper" and tool != "save" and tool != "load"
         and tool != "undo" and tool != "redo"): #these tools don't draw
             redolist = [] #redo list is cleared
             if click: #for the recent colours
@@ -532,18 +533,20 @@ while running:
         if saveRect.collidepoint(mx,my):
             tool == "save"
             result = filedialog.asksaveasfilename()
-            if ".jpg" not in result:
-                result = result + ".jpg"
-            image.save(sav, result)
+            if result: #empty if the user presses cancel
+                if ".jpg" not in result:
+                    result = result + ".jpg"
+                image.save(sav, result)
             
         elif loadRect.collidepoint(mx,my):
             tool == "load"
-            result = filedialog.askopenfilename(filetypes = [("Picture files", "*.png;*.jpg")])
-            openimg = image.load(result)
-            screen.set_clip(canvasRect)
-            screen.blit(openimg,canvasRect)
-            undolist.append(openimg) #undoing the loaded image
-            screen.set_clip(None)
+            result = filedialog.askopenfilename(filetypes = [("Picture files", "*.png *.jpg")])
+            if result: #empty if the user presses cancel
+                openimg = image.load(result)
+                screen.set_clip(canvasRect)
+                screen.blit(openimg,canvasRect)
+                undolist.append(screen.subsurface(canvasRect).copy()) #undoing the loaded image
+                screen.set_clip(None)
                             
             
         #undo and redo
